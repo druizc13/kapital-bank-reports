@@ -1,0 +1,231 @@
+package com.kapital.mx.generator.reporteseguimientocredito.util;
+
+import com.kapital.mx.generator.reporteseguimientocredito.dto.ReporteRiesgosDTO;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.streaming.SXSSFSheet;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Date;
+import java.util.List;
+import java.util.function.Function;
+
+public class ExcelGenerator {
+
+    public static ByteArrayInputStream createExcel(List<ReporteRiesgosDTO> data) throws IOException {
+
+        System.out.println("Registros para Excel: " + data.size());
+
+        SXSSFWorkbook workbook = new SXSSFWorkbook();
+        SXSSFSheet sheet = workbook.createSheet("Reporte Riesgos");
+
+        sheet.trackAllColumnsForAutoSizing();
+
+        createHeader(sheet);
+
+        CreationHelper createHelper = workbook.getCreationHelper();
+
+        CellStyle dateStyle = workbook.createCellStyle();
+        dateStyle.setDataFormat(createHelper.createDataFormat().getFormat("yyyy/MM/dd"));
+
+        writeData(sheet, data, dateStyle);
+
+        for (int i = 0; i < COLUMNS.size(); i++) {
+            sheet.autoSizeColumn(i);
+        }
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        workbook.write(out);
+        workbook.close();
+        workbook.dispose();
+
+        return new ByteArrayInputStream(out.toByteArray());
+
+    }
+
+    private static class Column {
+        String header;
+        Function<ReporteRiesgosDTO, Object> mapper;
+
+        Column(String header, Function<ReporteRiesgosDTO, Object> mapper) {
+            this.header = header;
+            this.mapper = mapper;
+        }
+    }
+
+    private static final List<Column> COLUMNS = List.of(
+            new Column("Folio del Crédito", ReporteRiesgosDTO::getFolioCredito),
+            new Column("Folio de Cliente", ReporteRiesgosDTO::getFolioCliente),
+            new Column("Identificador del Producto", ReporteRiesgosDTO::getIdProducto),
+            new Column("Fecha de originación del crédito", ReporteRiesgosDTO::getFechaOriginacionCredito),
+            new Column("Fecha de la reestructura o de inscripción en algún programa o facilidad", ReporteRiesgosDTO::getFechaReestructuraInscripcion),
+            new Column("Fecha de fin de la reestructura, programa o facilidad", ReporteRiesgosDTO::getFechaFinReestructura),
+            new Column("Estado de cuenta en papel", ReporteRiesgosDTO::getEstadoCuentaPapel),
+            new Column("Etapas de Deterioro del Crédito Metodología General Estándar (Conforme al Art. 92 de la CUB)", ReporteRiesgosDTO::getEtapasDeterioroCredito),
+            new Column("Tipo de Reestructura, Programa o Facilidad", ReporteRiesgosDTO::getTipoReestructuraPrograma),
+            new Column("Medio de Adquisición del Crédito", ReporteRiesgosDTO::getMedioAdquisicionCredito),
+            new Column("Quitas, Condonaciones, Bonificaciones y Descuentos", ReporteRiesgosDTO::getQuitasCondonaciones),
+            new Column("Tasa de Interés Anual Asignada a la Línea Revolvente, a la fecha de corte", ReporteRiesgosDTO::getTasaInteresAnual),
+            new Column("Límite de crédito al inicio del Período (conforme a la CUB Art. 92)", ReporteRiesgosDTO::getLimiteCreditoInicioPeriodo),
+            new Column("Límite de crédito a la fecha de corte", ReporteRiesgosDTO::getLimiteCreditoFechaCorte),
+            new Column("Límite de crédito a la fecha del cálculo de reservas (conforme a la CUB Art. 92)", ReporteRiesgosDTO::getLimiteCreditoFechaCalculoReservas),
+            new Column("Saldo Total al inicio del Período (conforme a la CUB Art. 92)", ReporteRiesgosDTO::getSaldoTotalInicioPeriodo),
+            new Column("Saldo Total del Crédito a la fecha de corte", ReporteRiesgosDTO::getSaldoTotalCreditoFechaCorte),
+            new Column("Saldo total de promociones a meses sin intereses, al corte", ReporteRiesgosDTO::getSaldoTotalPromociones),
+            new Column("Saldo total de cargos o promociones a meses con intereses, al corte", ReporteRiesgosDTO::getSaldoTotalCargos),
+            new Column("Saldo Contable del Crédito Total al cierre del mes que se está reportando (conforme a la CUB Art. 92)", ReporteRiesgosDTO::getSaldoContableCredito),
+            new Column("Importe promedio mensual de saldos diarios de la Línea Revolvente, al inicio del Período, sin IVA", ReporteRiesgosDTO::getImporteMensualLineaRevolventeInicioPeriodo),
+            new Column("Importe promedio mensual de saldos diarios de Promociones Sin Intereses, al inicio del Período, sin IVA", ReporteRiesgosDTO::getImporteMensualPromocionesSinIntereses),
+            new Column("Importe promedio mensual de saldos diarios de Promociones Con Intereses, al inicio del Período, sin IVA", ReporteRiesgosDTO::getImporteMensualPromocionesConIntereses),
+            new Column("Importe promedio mensual de saldos diarios de la Línea Revolvente, a la fecha de corte, sin IVA", ReporteRiesgosDTO::getImporteMensualLineaRevolventeFechaCorte),
+            new Column("Importe promedio mensual de saldos diarios de Promociones Sin Intereses, a la fecha de corte, sin IVA", ReporteRiesgosDTO::getImporteMensualPromocionesSinInteresesFechaCorte),
+            new Column("Importe promedio mensual de saldos diarios de Promociones Con Intereses, a la fecha de corte, sin IVA", ReporteRiesgosDTO::getImporteMensualPromocionesConInteresesFechaCorte),
+            new Column("Intereses Ordinarios de la Línea Revolvente, a la fecha de corte, sin IVA", ReporteRiesgosDTO::getInteresesOrdinariosLineaRevolvente),
+            new Column("Pago exigido de Promociones a meses sin intereses, al corte", ReporteRiesgosDTO::getPagoExigidoPromocionesMesesSinIntereses),
+            new Column("Pago exigido de cargos o promociones a meses con intereses, al corte", ReporteRiesgosDTO::getPagoExigidoCargosPromociones),
+            new Column("Pago Mínimo al inicio del Período (conforme a la CUB Art. 92)", ReporteRiesgosDTO::getPagoMinimoInicioPeriodo),
+            new Column("Pago para no generar intereses (PNGI), al inicio del periodo", ReporteRiesgosDTO::getPagoNoGenerarInteresesInicioPeriodo),
+            new Column("Pago Mínimo, al corte", ReporteRiesgosDTO::getPagoMinimoCorte),
+            new Column("Pago para no generar intereses (PNGI) al corte", ReporteRiesgosDTO::getPagoNoGenerarInteresesCorte),
+            new Column("Pago realizado en el periodo inmediato anterior al que se reporta", ReporteRiesgosDTO::getPagoRealizadoPeriodoInmediato),
+            new Column("Pagos Realizados al corte (conforme a la CUB Art. 92)", ReporteRiesgosDTO::getPagoRealizadoCorte),
+            new Column("Pago Realizado por concepto de capital al corte", ReporteRiesgosDTO::getPagoRealizadoConceptoCapital),
+            new Column("Pago Realizado por concepto de interés al corte", ReporteRiesgosDTO::getPagoRealizadoConceptoInteres),
+            new Column("Pago Realizado por concepto de comisiones al corte", ReporteRiesgosDTO::getPagoRealizadoConceptoComisiones),
+            new Column("Pago Realizado por concepto de comisiones por Falta de pago o Pago Tardío al corte", ReporteRiesgosDTO::getPagoRealizadoConceptoComisionesFaltaPago),
+            new Column("Pago Realizado por otros conceptos (IVA y cualquier otro concepto) al corte", ReporteRiesgosDTO::getPagoRealizadoOtrosConceptos),
+            new Column("CAT contenido en el estado de cuenta, al corte", ReporteRiesgosDTO::getCat),
+            new Column("Indicador de crédito para CAT de Publicidad y Propaganda", ReporteRiesgosDTO::getIndicadorCreditoCat),
+            new Column("Metodología Utilizada para el Cálculo de Reservas", ReporteRiesgosDTO::getMetodologiaCalculoReservas),
+            new Column("Situación del Crédito", ReporteRiesgosDTO::getSituacionCredito),
+            new Column("Indicador de consulta SIC", ReporteRiesgosDTO::getIndicadorConsultaSic),
+            new Column("Número de meses desde la última consulta al SIC", ReporteRiesgosDTO::getNumeroMesesUltimaConsultaSic),
+            new Column("Segmento de riesgo (conforme a CUB Art. 92)", ReporteRiesgosDTO::getSegmentoRiesgo),
+            new Column("Indicador garantía", ReporteRiesgosDTO::getIndicadorGarantia),
+            new Column("Relación del Acreditado con la Institución (conforme al Art. 73 de la LIC)", ReporteRiesgosDTO::getRelacionAcreditadoInstitucion),
+            new Column("Meses de Atraso en el pago, al corte", ReporteRiesgosDTO::getMesesAtrasoPagoCorte),
+            new Column("Monto a pagar a la institución (Conforme al Art. 92 de la CUB)", ReporteRiesgosDTO::getMontoPagarInstitucion),
+            new Column("Monto a pagar en las sociedades de información crediticia (Conforme al Art. 92 de la CUB)", ReporteRiesgosDTO::getMontoPagarSociedades),
+            new Column("Antigüedad de la Persona Acreditada con la institución (Conforme al Art. 92 de la CUB)", ReporteRiesgosDTO::getAntiguedadPersonaAcreditada),
+            new Column("Meses transcurridos de atraso en las sociedades de información crediticia BKART (Conforme al Art. 92 de la CUB)", ReporteRiesgosDTO::getMesesTranscurridosAtraso),
+            new Column("Meses desde la Apertura de la Cuenta", ReporteRiesgosDTO::getMesesAperturaCuenta),
+            new Column("Plazo remanente (Conforme al Art. 92 de la CUB)", ReporteRiesgosDTO::getPlazoRemanente),
+            new Column("Grupo veces del monto a pagar Gveces (Conforme al Art. 92 de la CUB)", ReporteRiesgosDTO::getGVeces),
+            new Column("Impagos Consecutivos Anteriores ACT (Conforme al Art. 92 de la CUB)", ReporteRiesgosDTO::getAct),
+            new Column("Impagos en los Últimos seis meses HIST (Conforme al Art. 92 de la CUB)", ReporteRiesgosDTO::getHist),
+            new Column("Cambio de Etapa (Incumplimiento Subjetivo)", ReporteRiesgosDTO::getCambioEtapa),
+            new Column("Tasa de Interés Anual cobrada a la o el cliente (CUB Art. 92 II Bis. b)", ReporteRiesgosDTO::getTasaInteresAnualCobrada),
+            new Column("Probabilidad de Incumplimiento de la Persona Acreditada (conforme a la CUB Art. 92)", ReporteRiesgosDTO::getProbabilidadIncumplimientoPersonaAcreditada),
+            new Column("Severidad de la Pérdida (conforme a la CUB Art. 92)", ReporteRiesgosDTO::getSeveridadPerdida),
+            new Column("Exposición al Incumplimiento (conforme a la CUB Art. 92)", ReporteRiesgosDTO::getExposicionIncumplimiento),
+            new Column("Reservas Metodología General Estándar - Horizonte 12 meses (conforme a la CUB Art. 92)", ReporteRiesgosDTO::getReservasMetodologia12meses),
+            new Column("Reservas Metodología General Estándar Horizonte Vida Completa", ReporteRiesgosDTO::getReservasMetodologiaVidaCompleta),
+            new Column("Etapa de Deterioro Metodología Interna Basada en la NIF C-16 (Conforme al Art. 92 de la CUB)", ReporteRiesgosDTO::getEtapaDeterioroMetodologia),
+            new Column("Factor de Conversión de Crédito", ReporteRiesgosDTO::getFactorConversionCredito),
+            new Column("Tasa de Descuento Metodología Interna Basada en la NIF C-16", ReporteRiesgosDTO::getTasaDescuentoMetodologia),
+            new Column("Tasa de Interés Metodología Interna Basada en la NIF C-16", ReporteRiesgosDTO::getTasaInteresMetodologia),
+            new Column("Tasa Prepago Anual Metodología Interna Basada en la NIF C-16", ReporteRiesgosDTO::getTasaPrepagoAnual),
+            new Column("Probabilidad de Incumplimiento NIF C-16 (artículo 139 Bis 2 de la CUB)", ReporteRiesgosDTO::getProbabilidadIncumplimientoNifc16),
+            new Column("Severidad de la Pérdida NIF C-16 (artículo 139 Bis 2 de la CUB)", ReporteRiesgosDTO::getSeveridadPerdidaMetodologiaNifc16),
+            new Column("Exposición al Incumplimiento NIF C-16 (artículo 139 Bis 2 de la CUB)", ReporteRiesgosDTO::getExposicionIncumplimientoMetodologiaNifc16),
+            new Column("Reservas Metodología Interna NIF C-16 Horizonte 12 meses (artículo 139 Bis 2 de la CUB)", ReporteRiesgosDTO::getReservasMetodologiaNifc1612meses),
+            new Column("Reservas Metodología Interna NIF C-16 Horizonte Vida Completa", ReporteRiesgosDTO::getReservasMetodologiaNifc16HorizonteVida),
+            new Column("Reservas Totales Generales a Constituir Metodología Interna NIF C-16 (CUB Art. 92)", ReporteRiesgosDTO::getReservasTotalesGeneralesNifc16),
+            new Column("Probabilidad de Incumplimiento Metodología Interna de Capital", ReporteRiesgosDTO::getProbabilidadIncumplimientoMetodologiaInterna),
+            new Column("Severidad de la Pérdida Metodología Interna de Capital", ReporteRiesgosDTO::getSeveridadPerdidaMetodologia),
+            new Column("Exposición al Incumplimiento Metodología Interno de Capital", ReporteRiesgosDTO::getExposicionIncumplimientoMetodologia),
+            new Column("Requerimiento de Capital", ReporteRiesgosDTO::getRequerimientoCapital),
+            new Column("Reservas Adicionales", ReporteRiesgosDTO::getReservasAdicionales),
+            new Column("Visualización o descarga desde el correo electrónico del estado de cuenta del periodo inmediato al corte", ReporteRiesgosDTO::getVisualizacionDescargaCorreo),
+            new Column("Visualización o descarga desde la aplicación móvil del estado de cuenta del periodo inmediato al corte", ReporteRiesgosDTO::getVisualizacionDescargaAplicacion),
+            new Column("Visualización o descarga desde sitio web del estado de cuenta del periodo inmediato al corte", ReporteRiesgosDTO::getVisualizacionSitioWeb),
+            new Column("Monto exigido por concepto de comisiones al corte", ReporteRiesgosDTO::getMontoExigidoPorComisiones),
+            new Column("Monto exigido por concepto de comisiones por Falta de pago o Pago Tardío al corte", ReporteRiesgosDTO::getMontoExigidoFaltaPago)
+
+    );
+
+
+    private static void createHeader(Sheet sheet) {
+        Row headerRow = sheet.createRow(0);
+
+        for (int i = 0; i < COLUMNS.size(); i++) {
+            headerRow.createCell(i).setCellValue(COLUMNS.get(i).header);
+        }
+    }
+
+
+    private static void writeData(Sheet sheet, List<ReporteRiesgosDTO> data, CellStyle dateStyle) {
+
+        int rowIdx = 1;
+
+        for (ReporteRiesgosDTO item : data) {
+
+            Row row = sheet.createRow(rowIdx++);
+            int col = 0;
+
+            for (Column column : COLUMNS) {
+
+                Object value = column.mapper.apply(item);
+                Cell cell = row.createCell(col++);
+
+                if (value == null) {
+                    cell.setCellValue("");
+                }
+
+                else if (value instanceof java.time.LocalDateTime) {
+                    LocalDateTime ldt = (LocalDateTime) value;
+                    Date date = Date.from(ldt.atZone(ZoneId.systemDefault()).toInstant());
+                    cell.setCellValue(date);
+                    cell.setCellStyle(dateStyle);
+                }
+
+                else if (value instanceof java.time.LocalDate) {
+                    LocalDate ld = (LocalDate) value;
+                    Date date = Date.from(ld.atStartOfDay(ZoneId.systemDefault()).toInstant());
+                    cell.setCellValue(date);
+                    cell.setCellStyle(dateStyle);
+                }
+
+                else if (value instanceof Date) {
+                    cell.setCellValue((Date) value);
+                    cell.setCellStyle(dateStyle);
+                }
+
+                else if (value instanceof String) {
+                    String str = (String) value;
+
+                    if (str.contains("T")) {
+                        try {
+                            LocalDateTime ldt = LocalDateTime.parse(str);
+                            Date date = Date.from(ldt.atZone(ZoneId.systemDefault()).toInstant());
+                            cell.setCellValue(date);
+                            cell.setCellStyle(dateStyle);
+                        } catch (Exception e) {
+                            cell.setCellValue(str); // fallback
+                        }
+                    } else {
+                        cell.setCellValue(str);
+                    }
+                }
+
+                else if (value instanceof Number) {
+                    cell.setCellValue(((Number) value).doubleValue());
+                }
+
+                else if (value instanceof Boolean) {
+                    cell.setCellValue((Boolean) value);
+                }
+
+                else {
+                    cell.setCellValue(value.toString());
+                }
+            }
+
+        }
+    }
+}

@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: jdbc:mariadb://127.0.0.1:3306/db_datamart
+    username: root
+    password: root
+    driver-class-name: org.mariadb.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+
+  main:
+    web-application-type: none
