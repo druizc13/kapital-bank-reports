@@ -4,28 +4,35 @@ import com.kapital.mx.generator.reporteseguimientocredito.dto.ReporteRiesgosDTO;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.streaming.SXSSFSheet;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.function.Function;
 
 
 public class ExcelGenerator {
 
+    private static final Logger log = LoggerFactory.getLogger(ExcelGenerator.class);
+
     public static ByteArrayInputStream createExcel(List<ReporteRiesgosDTO> data) throws IOException {
 
-        System.out.println("Registros para Excel: " + data.size());
+        log.info("Excel Data info: " + data.size());
 
         SXSSFWorkbook workbook = new SXSSFWorkbook();
         SXSSFSheet sheet = workbook.createSheet("Reporte Riesgos");
 
+        CellStyle dateStyle = workbook.createCellStyle();
+        CreationHelper createHelper = workbook.getCreationHelper();
+        dateStyle.setDataFormat(createHelper.createDataFormat().getFormat("yyyy/MM/dd"));
+
         sheet.trackAllColumnsForAutoSizing();
-
         createHeader(sheet);
-
-        writeData(sheet, data);
+        writeData(sheet, data, dateStyle);
 
         for (int i = 0; i < COLUMNS.size(); i++) {
             sheet.autoSizeColumn(i);
@@ -150,17 +157,63 @@ public class ExcelGenerator {
         }
     }
 
-
-    private static void writeData(Sheet sheet, List<ReporteRiesgosDTO> data) {
+    private static void writeData(Sheet sheet, List<ReporteRiesgosDTO> data, CellStyle dateStyle) {
 
         int rowIdx = 1;
 
         for (ReporteRiesgosDTO item : data) {
-
             Row row = sheet.createRow(rowIdx++);
             int col = 0;
 
+            for (Column column : COLUMNS) {
 
+                Cell cell = row.createCell(col++);
+                Object value = column.mapper.apply(item);
+
+                if (value == null) {
+                    cell.setCellValue("");
+                }
+                else if (value instanceof LocalDateTime) {
+                    cell.setCellValue(java.sql.Timestamp.valueOf((LocalDateTime) value));
+                    cell.setCellStyle(dateStyle);
+                }
+                else if (value instanceof Number) {
+                    cell.setCellValue(((Number) value).doubleValue());
+                }
+                else {
+                    cell.setCellValue(value.toString());
+                }
+            }
+        }
+    }
+
+    /** private static void writeData(Sheet sheet, List<ReporteRiesgosDTO> data, CellStyle dateStyle) {
+
+        int rowIdx = 1;
+
+        for (ReporteRiesgosDTO item : data) {
+            Row row = sheet.createRow(rowIdx++);
+            int col = 0;
+
+                for (Column column : COLUMNS) {
+
+                    Cell cell = row.createCell(col++);
+                    Object value = column.mapper.apply(item);
+
+                    if (value == null) {
+                        cell.setCellValue("");
+                    }
+                    else if (value instanceof LocalDateTime) {
+                        cell.setCellValue(java.sql.Timestamp.valueOf((LocalDateTime) value));
+                        cell.setCellStyle(dateStyle);
+                    }
+                    else if (value instanceof Number) {
+                        cell.setCellValue(((Number) value).doubleValue());
+                    }
+                    else {
+                        cell.setCellValue(value.toString());
+                    }
+            }
                 row.createCell(col++).setCellValue(item.getFolioCredito() != null ? item.getFolioCredito() : "");
                 row.createCell(col++).setCellValue(item.getFolioCliente() != null ? item.getFolioCliente() : "");
                 row.createCell(col++).setCellValue(item.getIdProducto() != null ? item.getIdProducto() : "");
@@ -251,5 +304,5 @@ public class ExcelGenerator {
                 
         }
     }
-
+**/
 }

@@ -3,34 +3,70 @@ package com.kapital.mx.generator.reporteseguimientocredito.service;
 import com.kapital.mx.generator.reporteseguimientocredito.dto.ReporteRiesgosDTO;
 import com.kapital.mx.generator.reporteseguimientocredito.dto.ReporteRiesgosInterface;
 import com.kapital.mx.generator.reporteseguimientocredito.repository.ReporteRiesgosRepository;
+import com.kapital.mx.generator.reporteseguimientocredito.util.ExcelGenerator;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
 public class ReporteRiesgosService {
 
+    private static final Logger log = LoggerFactory.getLogger(ReporteRiesgosService.class);
+
     private final ReporteRiesgosRepository repository;
+
+    @Value("${reporte.riesgos.ruta.salida}")
+    private String outputPath;
+
+    @Value("${reporte.riesgos.nombre.archivo}")
+    private String fileName;
 
     @Autowired
     public ReporteRiesgosService(ReporteRiesgosRepository repository) {
         this.repository = repository;
     }
 
+
     public List<ReporteRiesgosDTO> obtenerReporteRiesgos(){
 
-        System.out.println("Ejecutando consulta de reporte riesgos...");
-
         List<ReporteRiesgosInterface> resultados = repository.obtenerReporteReservas();
-
-        System.out.println("Registros obtenidos de la BD: " + resultados.size());
+        log.info("Data in BD: " + resultados.size());
 
         return resultados
                 .stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
+    }
+
+    public void generarReporteRiesgos() throws IOException {
+
+        List<ReporteRiesgosDTO> data = obtenerReporteRiesgos();
+        log.info("Excel in progress...");
+
+        ByteArrayInputStream excel = ExcelGenerator.createExcel(data);
+        Path ruta = Paths.get(outputPath, fileName);
+
+        Path folder = Paths.get(outputPath);
+
+        if (!Files.exists(folder)) {
+            Files.createDirectories(folder);
+        }
+
+        Files.copy(excel, ruta, StandardCopyOption.REPLACE_EXISTING);
+        log.info("File saved in: " + ruta.toAbsolutePath());
     }
 
     private ReporteRiesgosDTO convertToDTO(ReporteRiesgosInterface rp) {
@@ -153,6 +189,5 @@ public class ReporteRiesgosService {
 
         return dto;
     }
-
 
 }

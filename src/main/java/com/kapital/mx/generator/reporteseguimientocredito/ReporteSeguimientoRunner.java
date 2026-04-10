@@ -1,4 +1,4 @@
-package com.kapital.mx.generator.reporteseguimientocredito;
+/** package com.kapital.mx.generator.reporteseguimientocredito;
 
 import com.kapital.mx.generator.reporteseguimientocredito.dto.ReporteRiesgosDTO;
 import com.kapital.mx.generator.reporteseguimientocredito.service.ReporteRiesgosService;
@@ -41,3 +41,4 @@ public class ReporteSeguimientoRunner implements CommandLineRunner {
     }
 
 }
+ **/
