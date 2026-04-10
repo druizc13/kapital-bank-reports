@@ -8,12 +8,9 @@ import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.util.Date;
 import java.util.List;
 import java.util.function.Function;
+
 
 public class ExcelGenerator {
 
@@ -28,12 +25,7 @@ public class ExcelGenerator {
 
         createHeader(sheet);
 
-        CreationHelper createHelper = workbook.getCreationHelper();
-
-        CellStyle dateStyle = workbook.createCellStyle();
-        dateStyle.setDataFormat(createHelper.createDataFormat().getFormat("yyyy/MM/dd"));
-
-        writeData(sheet, data, dateStyle);
+        writeData(sheet, data);
 
         for (int i = 0; i < COLUMNS.size(); i++) {
             sheet.autoSizeColumn(i);
@@ -159,7 +151,7 @@ public class ExcelGenerator {
     }
 
 
-    private static void writeData(Sheet sheet, List<ReporteRiesgosDTO> data, CellStyle dateStyle) {
+    private static void writeData(Sheet sheet, List<ReporteRiesgosDTO> data) {
 
         int rowIdx = 1;
 
@@ -168,64 +160,96 @@ public class ExcelGenerator {
             Row row = sheet.createRow(rowIdx++);
             int col = 0;
 
-            for (Column column : COLUMNS) {
 
-                Object value = column.mapper.apply(item);
-                Cell cell = row.createCell(col++);
-
-                if (value == null) {
-                    cell.setCellValue("");
-                }
-
-                else if (value instanceof java.time.LocalDateTime) {
-                    LocalDateTime ldt = (LocalDateTime) value;
-                    Date date = Date.from(ldt.atZone(ZoneId.systemDefault()).toInstant());
-                    cell.setCellValue(date);
-                    cell.setCellStyle(dateStyle);
-                }
-
-                else if (value instanceof java.time.LocalDate) {
-                    LocalDate ld = (LocalDate) value;
-                    Date date = Date.from(ld.atStartOfDay(ZoneId.systemDefault()).toInstant());
-                    cell.setCellValue(date);
-                    cell.setCellStyle(dateStyle);
-                }
-
-                else if (value instanceof Date) {
-                    cell.setCellValue((Date) value);
-                    cell.setCellStyle(dateStyle);
-                }
-
-                else if (value instanceof String) {
-                    String str = (String) value;
-
-                    if (str.contains("T")) {
-                        try {
-                            LocalDateTime ldt = LocalDateTime.parse(str);
-                            Date date = Date.from(ldt.atZone(ZoneId.systemDefault()).toInstant());
-                            cell.setCellValue(date);
-                            cell.setCellStyle(dateStyle);
-                        } catch (Exception e) {
-                            cell.setCellValue(str); // fallback
-                        }
-                    } else {
-                        cell.setCellValue(str);
-                    }
-                }
-
-                else if (value instanceof Number) {
-                    cell.setCellValue(((Number) value).doubleValue());
-                }
-
-                else if (value instanceof Boolean) {
-                    cell.setCellValue((Boolean) value);
-                }
-
-                else {
-                    cell.setCellValue(value.toString());
-                }
-            }
-
+                row.createCell(col++).setCellValue(item.getFolioCredito() != null ? item.getFolioCredito() : "");
+                row.createCell(col++).setCellValue(item.getFolioCliente() != null ? item.getFolioCliente() : "");
+                row.createCell(col++).setCellValue(item.getIdProducto() != null ? item.getIdProducto() : "");
+                row.createCell(col++).setCellValue(item.getFechaOriginacionCredito() != null ? item.getFechaOriginacionCredito().toString() : "");
+                row.createCell(col++).setCellValue(item.getFechaReestructuraInscripcion() != null ? item.getFechaReestructuraInscripcion().toString() : "");
+                row.createCell(col++).setCellValue(item.getFechaFinReestructura() != null ? item.getFechaFinReestructura().toString() : "");
+                row.createCell(col++).setCellValue(item.getEstadoCuentaPapel() != null ? item.getEstadoCuentaPapel().toString() : "");
+                row.createCell(col++).setCellValue(item.getEtapasDeterioroCredito() != null ? item.getEtapasDeterioroCredito().toString() : "");
+                row.createCell(col++).setCellValue(item.getTipoReestructuraPrograma() != null ? item.getTipoReestructuraPrograma().toString() : "");
+                row.createCell(col++).setCellValue(item.getMedioAdquisicionCredito() != null ? item.getMedioAdquisicionCredito() : "");
+                row.createCell(col++).setCellValue(item.getQuitasCondonaciones() != null ? item.getQuitasCondonaciones().toString() : "");
+                row.createCell(col++).setCellValue(item.getTasaInteresAnual() != null ? item.getTasaInteresAnual().toString() : "");
+                row.createCell(col++).setCellValue(item.getLimiteCreditoInicioPeriodo() != null ? item.getLimiteCreditoInicioPeriodo().toString() : "");
+                row.createCell(col++).setCellValue(item.getLimiteCreditoFechaCorte() != null ? item.getLimiteCreditoFechaCorte().toString() : "");
+                row.createCell(col++).setCellValue(item.getLimiteCreditoFechaCalculoReservas() != null ? item.getLimiteCreditoFechaCalculoReservas().toString() : "");
+                row.createCell(col++).setCellValue(item.getSaldoTotalInicioPeriodo() != null ? item.getSaldoTotalInicioPeriodo().toString() : "");
+                row.createCell(col++).setCellValue(item.getSaldoTotalCreditoFechaCorte() != null ? item.getSaldoTotalCreditoFechaCorte().toString() : "");
+                row.createCell(col++).setCellValue(item.getSaldoTotalPromociones() != null ? item.getSaldoTotalPromociones().toString() : "");
+                row.createCell(col++).setCellValue(item.getSaldoTotalCargos() != null ? item.getSaldoTotalCargos().toString() : "");
+                row.createCell(col++).setCellValue(item.getSaldoContableCredito() != null ? item.getSaldoContableCredito().toString() : "");
+                row.createCell(col++).setCellValue(item.getImporteMensualLineaRevolventeInicioPeriodo() != null ? item.getImporteMensualLineaRevolventeInicioPeriodo() : "");
+                row.createCell(col++).setCellValue(item.getImporteMensualPromocionesSinIntereses() != null ? item.getImporteMensualPromocionesSinIntereses() : "");
+                row.createCell(col++).setCellValue(item.getImporteMensualPromocionesConIntereses() != null ? item.getImporteMensualPromocionesConIntereses() : "");
+                row.createCell(col++).setCellValue(item.getImporteMensualLineaRevolventeFechaCorte() != null ? item.getImporteMensualLineaRevolventeFechaCorte() : "");
+                row.createCell(col++).setCellValue(item.getImporteMensualPromocionesSinInteresesFechaCorte() != null ? item.getImporteMensualPromocionesSinInteresesFechaCorte() : "");
+                row.createCell(col++).setCellValue(item.getImporteMensualPromocionesConInteresesFechaCorte() != null ? item.getImporteMensualPromocionesConInteresesFechaCorte() : "");
+                row.createCell(col++).setCellValue(item.getInteresesOrdinariosLineaRevolvente() != null ? item.getInteresesOrdinariosLineaRevolvente() : "");
+                row.createCell(col++).setCellValue(item.getPagoExigidoPromocionesMesesSinIntereses() != null ? item.getPagoExigidoPromocionesMesesSinIntereses().toString() : "");
+                row.createCell(col++).setCellValue(item.getPagoExigidoCargosPromociones() != null ? item.getPagoExigidoCargosPromociones().toString() : "");
+                row.createCell(col++).setCellValue(item.getPagoMinimoInicioPeriodo() != null ? item.getPagoMinimoInicioPeriodo().toString() : "");
+                row.createCell(col++).setCellValue(item.getPagoNoGenerarInteresesInicioPeriodo() != null ? item.getPagoNoGenerarInteresesInicioPeriodo().toString() : "");
+                row.createCell(col++).setCellValue(item.getPagoMinimoCorte() != null ? item.getPagoMinimoCorte().toString() : "");
+                row.createCell(col++).setCellValue(item.getPagoNoGenerarInteresesCorte() != null ? item.getPagoNoGenerarInteresesCorte().toString() : "");
+                row.createCell(col++).setCellValue(item.getPagoRealizadoPeriodoInmediato() != null ? item.getPagoRealizadoPeriodoInmediato().toString() : "");
+                row.createCell(col++).setCellValue(item.getPagoRealizadoCorte() != null ? item.getPagoRealizadoCorte() : "");
+                row.createCell(col++).setCellValue(item.getPagoRealizadoConceptoCapital() != null ? item.getPagoRealizadoConceptoCapital().toString() : "");
+                row.createCell(col++).setCellValue(item.getPagoRealizadoConceptoInteres() != null ? item.getPagoRealizadoConceptoInteres().toString() : "");
+                row.createCell(col++).setCellValue(item.getPagoRealizadoConceptoComisiones() != null ? item.getPagoRealizadoConceptoComisiones().toString() : "");
+                row.createCell(col++).setCellValue(item.getPagoRealizadoConceptoComisionesFaltaPago() != null ? item.getPagoRealizadoConceptoComisionesFaltaPago().toString() : "");
+                row.createCell(col++).setCellValue(item.getPagoRealizadoOtrosConceptos() != null ? item.getPagoRealizadoOtrosConceptos() : "");
+                row.createCell(col++).setCellValue(item.getCat() != null ? item.getCat() : "");
+                row.createCell(col++).setCellValue(item.getIndicadorCreditoCat() != null ? item.getIndicadorCreditoCat().toString() : "");
+                row.createCell(col++).setCellValue(item.getMetodologiaCalculoReservas() != null ? item.getMetodologiaCalculoReservas().toString() : "");
+                row.createCell(col++).setCellValue(item.getSituacionCredito() != null ? item.getSituacionCredito() : "");
+                row.createCell(col++).setCellValue(item.getIndicadorConsultaSic() != null ? item.getIndicadorConsultaSic().toString() : "");
+                row.createCell(col++).setCellValue(item.getNumeroMesesUltimaConsultaSic() != null ? item.getNumeroMesesUltimaConsultaSic().toString() : "");
+                row.createCell(col++).setCellValue(item.getSegmentoRiesgo() != null ? item.getSegmentoRiesgo().toString() : "");
+                row.createCell(col++).setCellValue(item.getIndicadorGarantia() != null ? item.getIndicadorGarantia().toString() : "");
+                row.createCell(col++).setCellValue(item.getRelacionAcreditadoInstitucion() != null ? item.getRelacionAcreditadoInstitucion().toString() : "");
+                row.createCell(col++).setCellValue(item.getMesesAtrasoPagoCorte() != null ? item.getMesesAtrasoPagoCorte().toString() : "");
+                row.createCell(col++).setCellValue(item.getMontoPagarInstitucion() != null ? item.getMontoPagarInstitucion().toString() : "");
+                row.createCell(col++).setCellValue(item.getMontoPagarSociedades() != null ? item.getMontoPagarSociedades().toString() : "");
+                row.createCell(col++).setCellValue(item.getAntiguedadPersonaAcreditada() != null ? item.getAntiguedadPersonaAcreditada().toString() : "");
+                row.createCell(col++).setCellValue(item.getMesesTranscurridosAtraso() != null ? item.getMesesTranscurridosAtraso().toString() : "");
+                row.createCell(col++).setCellValue(item.getMesesAperturaCuenta() != null ? item.getMesesAperturaCuenta().toString() : "");
+                row.createCell(col++).setCellValue(item.getPlazoRemanente() != null ? item.getPlazoRemanente().toString() : "");
+                row.createCell(col++).setCellValue(item.getGVeces() != null ? item.getGVeces().toString() : "");
+                row.createCell(col++).setCellValue(item.getAct() != null ? item.getAct() : "");
+                row.createCell(col++).setCellValue(item.getHist() != null ? item.getHist() : "");
+                row.createCell(col++).setCellValue(item.getCambioEtapa() != null ? item.getCambioEtapa().toString() : "");
+                row.createCell(col++).setCellValue(item.getTasaInteresAnualCobrada() != null ? item.getTasaInteresAnualCobrada().toString() : "");
+                row.createCell(col++).setCellValue(item.getProbabilidadIncumplimientoPersonaAcreditada() != null ? item.getProbabilidadIncumplimientoPersonaAcreditada().toString() : "");
+                row.createCell(col++).setCellValue(item.getSeveridadPerdida() != null ? item.getSeveridadPerdida().toString() : "");
+                row.createCell(col++).setCellValue(item.getExposicionIncumplimiento() != null ? item.getExposicionIncumplimiento().toString() : "");
+                row.createCell(col++).setCellValue(item.getReservasMetodologia12meses() != null ? item.getReservasMetodologia12meses().toString() : "");
+                row.createCell(col++).setCellValue(item.getReservasMetodologiaVidaCompleta() != null ? item.getReservasMetodologiaVidaCompleta().toString() : "");
+                row.createCell(col++).setCellValue(item.getEtapaDeterioroMetodologia() != null ? item.getEtapaDeterioroMetodologia().toString() : "");
+                row.createCell(col++).setCellValue(item.getFactorConversionCredito() != null ? item.getFactorConversionCredito().toString() : "");
+                row.createCell(col++).setCellValue(item.getTasaDescuentoMetodologia() != null ? item.getTasaDescuentoMetodologia().toString() : "");
+                row.createCell(col++).setCellValue(item.getTasaInteresMetodologia() != null ? item.getTasaInteresMetodologia().toString() : "");
+                row.createCell(col++).setCellValue(item.getTasaPrepagoAnual() != null ? item.getTasaPrepagoAnual().toString() : "");
+                row.createCell(col++).setCellValue(item.getProbabilidadIncumplimientoNifc16() != null ? item.getProbabilidadIncumplimientoNifc16().toString() : "");
+                row.createCell(col++).setCellValue(item.getSeveridadPerdidaMetodologiaNifc16() != null ? item.getSeveridadPerdidaMetodologiaNifc16().toString() : "");
+                row.createCell(col++).setCellValue(item.getExposicionIncumplimientoMetodologiaNifc16() != null ? item.getExposicionIncumplimientoMetodologiaNifc16().toString() : "");
+                row.createCell(col++).setCellValue(item.getReservasMetodologiaNifc1612meses() != null ? item.getReservasMetodologiaNifc1612meses().toString() : "");
+                row.createCell(col++).setCellValue(item.getReservasMetodologiaNifc16HorizonteVida() != null ? item.getReservasMetodologiaNifc16HorizonteVida().toString() : "");
+                row.createCell(col++).setCellValue(item.getReservasTotalesGeneralesNifc16() != null ? item.getReservasTotalesGeneralesNifc16().toString() : "");
+                row.createCell(col++).setCellValue(item.getProbabilidadIncumplimientoMetodologiaInterna() != null ? item.getProbabilidadIncumplimientoMetodologiaInterna().toString() : "");
+                row.createCell(col++).setCellValue(item.getSeveridadPerdidaMetodologia() != null ? item.getSeveridadPerdidaMetodologia().toString() : "");
+                row.createCell(col++).setCellValue(item.getExposicionIncumplimientoMetodologia() != null ? item.getExposicionIncumplimientoMetodologia().toString() : "");
+                row.createCell(col++).setCellValue(item.getRequerimientoCapital() != null ? item.getRequerimientoCapital().toString() : "");
+                row.createCell(col++).setCellValue(item.getReservasAdicionales() != null ? item.getReservasAdicionales().toString() : "");
+                row.createCell(col++).setCellValue(item.getVisualizacionDescargaCorreo() != null ? item.getVisualizacionDescargaCorreo().toString() : "");
+                row.createCell(col++).setCellValue(item.getVisualizacionDescargaAplicacion() != null ? item.getVisualizacionDescargaAplicacion().toString() : "");
+                row.createCell(col++).setCellValue(item.getVisualizacionSitioWeb() != null ? item.getVisualizacionSitioWeb().toString() : "");
+                row.createCell(col++).setCellValue(item.getMontoExigidoPorComisiones() != null ? item.getMontoExigidoPorComisiones().toString() : "");
+                row.createCell(col++).setCellValue(item.getMontoExigidoFaltaPago() != null ? item.getMontoExigidoFaltaPago().toString() : "");
+                
         }
     }
+
 }
